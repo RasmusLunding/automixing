@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Automixing 2</title>
+  <title>Automata Mixer</title>
   <link rel="stylesheet" href="./layout.css?v=recorder">
 </head>
 <body>
   <main>
     <aside class="automata">
-    <h1>Automixing 2</h1>
+    <h1>Automata Mixer</h1>
     <label>Mix mode
       <select id="mix-mode">
         <option value="gain" selected>Gain mixing</option>
@@ -18,8 +18,8 @@
     </label>
     <p id="gain-help">Move toward a sound’s corner to increase its gain. Centre mix gives all three equal gain.</p>
     <p id="morph-help" hidden>Each edge morphs between two sounds, with full cross-synthesis halfway along. Move inside to blend the three pairs.</p>
-    <button id="mix-toggle" disabled>Start mix</button>
     <div class="path-options">
+    <button id="mix-toggle" type="button" disabled>Start mix</button>
     <button id="centre-mix" type="button">Centre mix</button>
     <button id="path-toggle" type="button" aria-pressed="false">Start path</button>
     <label class="trace">Trace
@@ -158,9 +158,9 @@
           <label class="rate-control"><span>Slope</span>
             <select class="lowpass-slope">
               <option value="6">6 dB/octave</option>
-              <option value="12" selected>12 dB/octave</option>
+              <option value="12">12 dB/octave</option>
               <option value="24">24 dB/octave</option>
-              <option value="48">48 dB/octave</option>
+              <option value="48" selected>48 dB/octave</option>
             </select>
           </label>
           <div class="rate-control">
@@ -178,19 +178,18 @@
           <label class="loop"><input class="doppler-enabled" type="checkbox"> Doppler delay</label>
           <button class="doppler-settings-toggle effect-settings-toggle" type="button" aria-expanded="false">Settings</button>
         </div>
-        <button class="doppler-preset" type="button" title="0–25 ms delay, 25% pitch bend, 50% wet">25 ms preset</button>
         <div class="doppler-controls effect-controls" hidden>
           <div class="rate-control">
             <span class="speed-label"><span>Min delay</span><input type="text" class="slider-value" value="0 ms" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
             <input class="doppler-min" type="range" min="0" max="100" step="1" value="0">
           </div>
           <div class="rate-control">
-            <span class="speed-label"><span>Max delay</span><input type="text" class="slider-value" value="100 ms" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
-            <input class="doppler-max" type="range" min="0" max="1000" step="1" value="100">
+            <span class="speed-label"><span>Max delay</span><input type="text" class="slider-value" value="25 ms" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="doppler-max" type="range" min="0" max="1000" step="1" value="25">
           </div>
           <div class="rate-control">
-            <span class="speed-label"><span>Pitch bend</span><input type="text" class="slider-value" value="50%" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
-            <input class="doppler-pitch" type="range" min="0" max="200" step="1" value="50">
+            <span class="speed-label"><span>Pitch bend</span><input type="text" class="slider-value" value="25%" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="doppler-pitch" type="range" min="0" max="200" step="1" value="25">
           </div>
           <div class="rate-control">
             <span class="speed-label"><span>Wet mix</span><input type="text" class="slider-value" value="50%" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
@@ -256,7 +255,7 @@
   <script src="./recorder.js?v=pcm24"></script>
   <script src="./reverb.js"></script>
   <script src="./pingpong.js"></script>
-  <script src="./doppler.js"></script>
+  <script src="./doppler.js?v=defaults25"></script>
   <script src="./stretch.js"></script>
   <script src="./automata-path.js"></script>
   <script>
@@ -707,8 +706,6 @@ function createPlayer(panel, index) {
   registerSettings(panel.querySelector('.pitch-settings'), pitchControls, effectPlayer.name + ' · Pitch/Stretch');
   for (const group of panel.querySelectorAll('.player-effects > div')) {
     const controls = group.querySelector('.effect-controls');
-    const preset = group.querySelector('.doppler-preset');
-    if (preset) controls.prepend(preset);
     registerSettings(group.querySelector('.effect-settings-toggle'), controls,
       effectPlayer.name + ' · ' + group.querySelector('label').textContent.trim());
   }

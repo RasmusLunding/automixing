@@ -2,12 +2,10 @@ function bindDopplerControls(player, controls, index) {
   controls.querySelector('.doppler').setAttribute('aria-label', 'Doppler delay ' + player.name);
   const enabled = controls.querySelector('.doppler-enabled');
   const settingsButton = controls.querySelector('.doppler-settings-toggle');
-  const preset = controls.querySelector('.doppler-preset');
   const panel = controls.querySelector('.doppler-controls');
   panel.id = 'doppler-controls-' + (index + 1);
   settingsButton.setAttribute('aria-controls', panel.id);
   settingsButton.setAttribute('aria-label', 'Doppler delay settings ' + player.name);
-  preset.setAttribute('aria-label', 'Apply Doppler 25 ms preset ' + player.name);
   const min = controls.querySelector('.doppler-min');
   const max = controls.querySelector('.doppler-max');
   const pitch = controls.querySelector('.doppler-pitch');
@@ -35,14 +33,6 @@ function bindDopplerControls(player, controls, index) {
     if (player.doppler) updateDoppler(player, gains[index], context.currentTime);
   }
 
-  preset.addEventListener('click', () => {
-    min.value = 0;
-    max.min = min.value;
-    max.value = 25;
-    pitch.value = 25;
-    wet.value = 50;
-    updateControls();
-  });
   enabled.addEventListener('change', updateControls);
   for (const control of [min, max, pitch, wet]) {
     const field = control.parentElement.querySelector('.slider-value');
