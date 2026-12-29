@@ -57,7 +57,7 @@ input[type=range] { width: 100%; margin: 0; }
   main {
     grid-template-columns: clamp(11rem,15vw,18rem) repeat(2,minmax(0,1fr)) clamp(13rem,17vw,20rem);
     grid-template-rows: auto minmax(0,1fr) auto;
-    grid-template-areas: "automata top top settings" "automata pad pad settings" ". left right settings";
+    grid-template-areas: "automata top top settings" "automata pad pad settings" "recorder left right settings";
     row-gap: .45rem;
   }
   .players { display: contents; }
@@ -85,3 +85,12 @@ input[type=range] { width: 100%; margin: 0; }
   .player-effects { grid-template-columns: repeat(2,minmax(0,1fr)); gap: .3rem .6rem; }
   .player-effects button { font-size: .9rem; }
 }
+
+.recorder { grid-area: recorder; align-self: end; justify-self: start; max-width: 100%; padding: .65rem; background: #131313; border: 1px solid #444; border-radius: .55rem; }
+.recorder h2 { margin-bottom: .4rem; }
+#record-time { margin-left: .35rem; font-variant-numeric: tabular-nums; }
+#record-save:not([hidden]) { display: block; margin-top: .35rem; }
+#record-message { margin: .35rem 0 0; font-size: .85rem; }
+#record-message:empty { display: none; }
+#record-toggle.recording { color: #ff9a9a; border-color: currentColor; }
+@media (max-width: 949px) { .recorder { align-self: start; } }

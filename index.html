@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Automixing 2</title>
-  <link rel="stylesheet" href="./layout.css?v=triangle-hit-area">
+  <link rel="stylesheet" href="./layout.css?v=recorder">
 </head>
 <body>
   <main>
@@ -54,6 +54,13 @@
       <button id="performance-reset" type="button">Reset</button>
     </details>
     </aside>
+    <section class="recorder" aria-labelledby="recorder-title">
+      <h2 id="recorder-title">Mix recorder</h2>
+      <button id="record-toggle" type="button" disabled>Record</button>
+      <output id="record-time" aria-label="Recording duration" aria-live="off">0:00</output>
+      <a id="record-save" hidden>Save WAV</a>
+      <p id="record-message" role="status">Load a sound to record.</p>
+    </section>
     <section class="players" aria-label="Triangle and players">
 <svg class="mix-pad" id="mix-pad" viewBox="90 88 620 510" tabindex="0" role="group" aria-label="Triangle mixer. Use the arrow keys to move the mix point or Home to centre it.">
           <polygon class="mix-hit-area" points="400,90 113,588 687,588" aria-hidden="true"/>
@@ -246,6 +253,7 @@
     </div>
     </template>
   </main>
+  <script src="./recorder.js"></script>
   <script src="./reverb.js"></script>
   <script src="./pingpong.js"></script>
   <script src="./doppler.js"></script>
@@ -294,8 +302,11 @@ function makeSettingsBox(index) {
 }
 const players = Array.from(document.querySelectorAll('.players fieldset'), createPlayer);
 
+const recorder = setupRecorder(() => masterGain);
+
 function refreshMix() {
   mixToggle.disabled = !players.some(player => player.ready());
+  recorder.setReady(!mixToggle.disabled);
   mixToggle.textContent = players.some(player => player.active()) ? 'Stop mix' : 'Start mix';
   syncPerformanceMonitor();
 }
