@@ -1,12 +1,12 @@
 class StereoRecorder extends AudioWorkletProcessor {
   constructor() {
     super();
-    this.samples = new Int16Array(16384);
+    this.buffer = new Uint8Array(8192 * 6);
     this.used = 0;
     this.done = false;
     this.port.onmessage = () => {
       this.done = true;
-      if (this.used) this.send(this.samples.slice(0, this.used));
+      if (this.used) this.send(this.buffer.slice(0, this.used));
       this.port.postMessage('stopped');
     };
   }
@@ -18,18 +18,21 @@ class StereoRecorder extends AudioWorkletProcessor {
     const [left, right = left] = inputs[0];
     // The output stays silent. Its render quantum also clocks silent passages.
     for (let i = 0; i < outputs[0][0].length; i++) {
-      this.samples[this.used++] = this.pcm(left?.[i] ?? 0);
-      this.samples[this.used++] = this.pcm(right?.[i] ?? 0);
-      if (this.used === this.samples.length) {
-        this.send(this.samples);
-        this.samples = new Int16Array(16384);
+      this.writeSample(left?.[i] ?? 0);
+      this.writeSample(right?.[i] ?? 0);
+      if (this.used === this.buffer.length) {
+        this.send(this.buffer);
+        this.buffer = new Uint8Array(8192 * 6);
         this.used = 0;
       }
     }
     return true;
   }
-  pcm(value) {
-    return Math.round(Math.max(-1, Math.min(1, value)) * (value < 0 ? 32768 : 32767));
+  writeSample(value) {
+    const pcm = Math.max(-8388608, Math.min(8388607, Math.round(value * 8388608)));
+    this.buffer[this.used++] = pcm & 255;
+    this.buffer[this.used++] = (pcm >> 8) & 255;
+    this.buffer[this.used++] = (pcm >> 16) & 255;
   }
 }
 registerProcessor('automixing-stereo-recorder', StereoRecorder);
