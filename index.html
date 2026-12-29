@@ -37,7 +37,7 @@
       <label><input type="radio" name="path-direction" value="palindrome"> Palindrome</label>
     </fieldset>
     <div class="speed">
-      <span class="speed-label"><span>Seconds per path</span><output id="path-duration" for="path-speed">30 s</output></span>
+      <span class="speed-label"><span>Seconds per path</span><input id="path-duration" type="text" size="5" aria-label="Seconds per path value" inputmode="numeric" enterkeyhint="done" value="30 s"></span>
       <input id="path-speed" aria-label="Seconds per path" type="range" min="1" max="120" value="30">
     </div>
     </div>
@@ -75,8 +75,8 @@
         <button type="button" disabled>Play</button>
         <label><input type="checkbox" checked> Loop</label>
         <div>
-          <label for="gain-1">Player gain</label>
-          <input class="gain-value" type="text" value="0 dB" aria-label="Sound 1 gain in decibels">
+          <label for="gain-1">Input gain</label>
+          <input class="gain-value" type="text" value="0 dB" aria-label="Sound 1 input gain in decibels">
           <input id="gain-1" class="player-gain" type="range" min="-24" max="12" step="0.5" value="0" aria-valuetext="0 dB">
         </div>
         </div>
@@ -99,8 +99,8 @@
         <button type="button" disabled>Play</button>
         <label><input type="checkbox" checked> Loop</label>
         <div>
-          <label for="gain-2">Player gain</label>
-          <input class="gain-value" type="text" value="0 dB" aria-label="Sound 2 gain in decibels">
+          <label for="gain-2">Input gain</label>
+          <input class="gain-value" type="text" value="0 dB" aria-label="Sound 2 input gain in decibels">
           <input id="gain-2" class="player-gain" type="range" min="-24" max="12" step="0.5" value="0" aria-valuetext="0 dB">
         </div>
         </div>
@@ -123,8 +123,8 @@
         <button type="button" disabled>Play</button>
         <label><input type="checkbox" checked> Loop</label>
         <div>
-          <label for="gain-3">Player gain</label>
-          <input class="gain-value" type="text" value="0 dB" aria-label="Sound 3 gain in decibels">
+          <label for="gain-3">Input gain</label>
+          <input class="gain-value" type="text" value="0 dB" aria-label="Sound 3 input gain in decibels">
           <input id="gain-3" class="player-gain" type="range" min="-24" max="12" step="0.5" value="0" aria-valuetext="0 dB">
         </div>
         </div>
@@ -1068,7 +1068,24 @@ function createPlayer(panel, index) {
       lastTime = null;
     });
   }
-  speed.addEventListener('input', () => { duration.value = speed.value + ' s'; });
+  function showDuration() {
+    duration.value = speed.value + ' s';
+    speed.setAttribute('aria-valuetext', duration.value);
+  }
+  speed.addEventListener('input', showDuration);
+  function commitDuration() {
+    const seconds = duration.value.trim().replace(/\s*s$/i, '');
+    if (seconds && Number.isFinite(Number(seconds))) speed.value = Number(seconds);
+    showDuration();
+  }
+  duration.addEventListener('change', commitDuration);
+  duration.addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      commitDuration();
+      duration.blur();
+    }
+  });
+  showDuration();
   document.addEventListener('visibilitychange', () => { lastTime = null; });
   drawPath();
   setMix(centre);
