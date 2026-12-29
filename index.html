@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Automixing 2</title>
+  <link rel="stylesheet" href="./layout.css?v=triangle-hit-area">
+</head>
+<body>
+  <main>
+    <aside class="automata">
+    <h1>Automixing 2</h1>
+    <label>Mix mode
+      <select id="mix-mode">
+        <option value="gain" selected>Gain mixing</option>
+        <option value="morph">Spectral Morph</option>
+      </select>
+    </label>
+    <p id="gain-help">Move toward a sound’s corner to increase its gain. Centre mix gives all three equal gain.</p>
+    <p id="morph-help" hidden>Each edge morphs between two sounds, with full cross-synthesis halfway along. Move inside to blend the three pairs.</p>
+    <button id="mix-toggle" disabled>Start mix</button>
+    <div class="path-options">
+    <button id="centre-mix" type="button">Centre mix</button>
+    <button id="path-toggle" type="button" aria-pressed="false">Start path</button>
+    <label class="trace">Trace
+      <select id="path-select">
+        <option value="trace1">3Petal</option>
+        <option value="spiral1">1Spiral</option>
+        <option value="spiral3">3Spiral</option>
+        <option value="triangle">Triangle</option>
+      </select>
+    </label>
+    <fieldset class="direction">
+      <legend>Direction</legend>
+      <label><input type="radio" name="path-direction" value="forward" checked> Forward</label>
+      <label><input type="radio" name="path-direction" value="backward"> Backward</label>
+      <label><input type="radio" name="path-direction" value="palindrome"> Palindrome</label>
+    </fieldset>
+    <div class="speed">
+      <span class="speed-label"><span>Seconds per trace</span><output id="path-duration" for="path-speed">30 s</output></span>
+      <input id="path-speed" aria-label="Seconds per trace" type="range" min="1" max="120" value="30">
+    </div>
+    </div>
+
+    <details id="performance-monitor" class="performance-monitor">
+      <summary>Performance monitor</summary>
+      <dl>
+        <dt>Render gaps ≥30 ms</dt><dd><output id="render-gap-count" aria-live="off">—</output></dd>
+        <dt>Longest render gap</dt><dd><output id="render-gap-peak" aria-live="off">—</output></dd>
+        <dt>Output underruns</dt><dd><output id="output-underruns" aria-live="off">—</output></dd>
+      </dl>
+      <p id="performance-status" role="status">Start playback to measure.</p>
+      <p>Render gaps are timing warnings. Underrun counts depend on browser support and cover Direct output only.</p>
+      <button id="performance-reset" type="button">Reset</button>
+    </details>
+    </aside>
+    <section class="players" aria-label="Triangle and players">
+<svg class="mix-pad" id="mix-pad" viewBox="90 88 620 510" tabindex="0" role="group" aria-label="Triangle mixer. Use the arrow keys to move the mix point or Home to centre it.">
+          <polygon class="mix-hit-area" points="400,90 113,588 687,588" aria-hidden="true"/>
+          <polygon class="plane" points="400,110 130,578 670,578"/>
+          <path class="guide" d="M400 110L400 578 M130 578L535 344 M670 578L265 344"/>
+          <path id="automata-trace" aria-hidden="true"/>
+          <circle class="mix-dot" id="mix-dot" cx="400" cy="422" r="13"/>
+        </svg>
+
+      <fieldset><legend>Sound 1 · top</legend>
+        <div class="transport"><input aria-label="Load Sound 1" type="file" accept="audio/*,.wav,.aif,.aiff,.flac,.m4a,.mp3,.ogg,.opus">
+        <button type="button" disabled>Play</button>
+        <label><input type="checkbox" checked> Loop</label>
+        <div>
+          <label for="gain-1">Player gain</label>
+          <input class="gain-value" type="text" value="0 dB" aria-label="Sound 1 gain in decibels">
+          <input id="gain-1" class="player-gain" type="range" min="-24" max="12" step="0.5" value="0" aria-valuetext="0 dB">
+        </div>
+        </div>
+        <div class="pitch-group">
+          <label><input class="pitch-enabled" type="checkbox" aria-label="Enable Pitch/Stretch Sound 1"> Pitch/Stretch</label>
+          <select class="mode" aria-label="Sound 1 Pitch/Stretch mode"><option value="off">Signalsmith off</option><option value="signalsmith">Signalsmith FFT</option></select>
+          <button class="pitch-settings" type="button" aria-expanded="false">Settings</button>
+        </div>
+        <div class="pitch-controls" hidden>
+          <label>Tape speed <input class="speed-value" type="text" value="1.0×" aria-label="Tape speed factor">
+          <input class="rate" type="range" min="-101" max="101" step="1" value="51">
+        </label>
+        <label>Signalsmith Pitch <input class="pitch-value" type="text" value="1.0×" aria-label="Signalsmith pitch factor" disabled>
+          <input class="pitch" type="range" min="-48" max="48" step="0.1" value="0" disabled>
+        </label>
+        </div><p role="status"></p>
+      </fieldset>
+      <fieldset><legend>Sound 2 · lower left</legend>
+        <div class="transport"><input aria-label="Load Sound 2" type="file" accept="audio/*,.wav,.aif,.aiff,.flac,.m4a,.mp3,.ogg,.opus">
+        <button type="button" disabled>Play</button>
+        <label><input type="checkbox" checked> Loop</label>
+        <div>
+          <label for="gain-2">Player gain</label>
+          <input class="gain-value" type="text" value="0 dB" aria-label="Sound 2 gain in decibels">
+          <input id="gain-2" class="player-gain" type="range" min="-24" max="12" step="0.5" value="0" aria-valuetext="0 dB">
+        </div>
+        </div>
+        <div class="pitch-group">
+          <label><input class="pitch-enabled" type="checkbox" aria-label="Enable Pitch/Stretch Sound 2"> Pitch/Stretch</label>
+          <select class="mode" aria-label="Sound 2 Pitch/Stretch mode"><option value="off">Signalsmith off</option><option value="signalsmith">Signalsmith FFT</option></select>
+          <button class="pitch-settings" type="button" aria-expanded="false">Settings</button>
+        </div>
+        <div class="pitch-controls" hidden>
+          <label>Tape speed <input class="speed-value" type="text" value="1.0×" aria-label="Tape speed factor">
+          <input class="rate" type="range" min="-101" max="101" step="1" value="51">
+        </label>
+        <label>Signalsmith Pitch <input class="pitch-value" type="text" value="1.0×" aria-label="Signalsmith pitch factor" disabled>
+          <input class="pitch" type="range" min="-48" max="48" step="0.1" value="0" disabled>
+        </label>
+        </div><p role="status"></p>
+      </fieldset>
+      <fieldset><legend>Sound 3 · lower right</legend>
+        <div class="transport"><input aria-label="Load Sound 3" type="file" accept="audio/*,.wav,.aif,.aiff,.flac,.m4a,.mp3,.ogg,.opus">
+        <button type="button" disabled>Play</button>
+        <label><input type="checkbox" checked> Loop</label>
+        <div>
+          <label for="gain-3">Player gain</label>
+          <input class="gain-value" type="text" value="0 dB" aria-label="Sound 3 gain in decibels">
+          <input id="gain-3" class="player-gain" type="range" min="-24" max="12" step="0.5" value="0" aria-valuetext="0 dB">
+        </div>
+        </div>
+        <div class="pitch-group">
+          <label><input class="pitch-enabled" type="checkbox" aria-label="Enable Pitch/Stretch Sound 3"> Pitch/Stretch</label>
+          <select class="mode" aria-label="Sound 3 Pitch/Stretch mode"><option value="off">Signalsmith off</option><option value="signalsmith">Signalsmith FFT</option></select>
+          <button class="pitch-settings" type="button" aria-expanded="false">Settings</button>
+        </div>
+        <div class="pitch-controls" hidden>
+          <label>Tape speed <input class="speed-value" type="text" value="1.0×" aria-label="Tape speed factor">
+          <input class="rate" type="range" min="-101" max="101" step="1" value="51">
+        </label>
+        <label>Signalsmith Pitch <input class="pitch-value" type="text" value="1.0×" aria-label="Signalsmith pitch factor" disabled>
+          <input class="pitch" type="range" min="-48" max="48" step="0.1" value="0" disabled>
+        </label>
+        </div><p role="status"></p>
+      </fieldset>
+    </section>
+    <aside id="inspector" aria-label="Player settings"></aside>
+    <template id="settings-box">
+      <section hidden><header><h2></h2><button type="button">Close</button></header></section>
+    </template>
+    <template id="effects-template">
+    <div class="player-effects">
+      <div class="lowpass" role="group">
+        <div class="effect-actions">
+          <label class="loop"><input class="lowpass-enabled" type="checkbox"> Lowpass</label>
+          <button class="lowpass-settings-toggle effect-settings-toggle" type="button" aria-expanded="false">Settings</button>
+        </div>
+        <div class="lowpass-controls effect-controls" hidden>
+          <label class="rate-control"><span>Slope</span>
+            <select class="lowpass-slope">
+              <option value="6">6 dB/octave</option>
+              <option value="12" selected>12 dB/octave</option>
+              <option value="24">24 dB/octave</option>
+              <option value="48">48 dB/octave</option>
+            </select>
+          </label>
+          <div class="rate-control">
+            <span class="speed-label"><span>Min cutoff</span><input type="text" class="slider-value" value="200 Hz" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="lowpass-min" type="range" min="20" max="20000" step="1" value="200">
+          </div>
+          <div class="rate-control">
+            <span class="speed-label"><span>Max cutoff</span><input type="text" class="slider-value" value="20000 Hz" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="lowpass-max" type="range" min="200" max="20000" step="1" value="20000">
+          </div>
+        </div>
+      </div>
+      <div class="doppler" role="group">
+        <div class="effect-actions">
+          <label class="loop"><input class="doppler-enabled" type="checkbox"> Doppler delay</label>
+          <button class="doppler-settings-toggle effect-settings-toggle" type="button" aria-expanded="false">Settings</button>
+        </div>
+        <button class="doppler-preset" type="button" title="0–25 ms delay, 25% pitch bend, 50% wet">25 ms preset</button>
+        <div class="doppler-controls effect-controls" hidden>
+          <div class="rate-control">
+            <span class="speed-label"><span>Min delay</span><input type="text" class="slider-value" value="0 ms" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="doppler-min" type="range" min="0" max="100" step="1" value="0">
+          </div>
+          <div class="rate-control">
+            <span class="speed-label"><span>Max delay</span><input type="text" class="slider-value" value="100 ms" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="doppler-max" type="range" min="0" max="1000" step="1" value="100">
+          </div>
+          <div class="rate-control">
+            <span class="speed-label"><span>Pitch bend</span><input type="text" class="slider-value" value="50%" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="doppler-pitch" type="range" min="0" max="200" step="1" value="50">
+          </div>
+          <div class="rate-control">
+            <span class="speed-label"><span>Wet mix</span><input type="text" class="slider-value" value="50%" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="doppler-wet" type="range" min="0" max="100" step="1" value="50">
+          </div>
+        </div>
+      </div>
+      <div class="feedback-delay" role="group">
+        <div class="effect-actions">
+          <label class="loop"><input class="feedback-delay-enabled" type="checkbox"> PingPong Delay</label>
+          <button class="feedback-delay-toggle effect-settings-toggle" type="button" aria-expanded="false">Settings</button>
+        </div>
+        <div class="feedback-delay-controls effect-controls" hidden>
+          <div class="rate-control">
+            <span class="speed-label"><span>Delay time</span><input type="text" class="slider-value" value="350 ms" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="feedback-time" type="range" min="10" max="2000" step="1" value="350">
+          </div>
+          <div class="rate-control">
+            <span class="speed-label"><span>Feedback</span><input type="text" class="slider-value" value="35%" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="feedback-amount" type="range" min="0" max="90" step="1" value="35">
+          </div>
+          <div class="rate-control">
+            <span class="speed-label"><span>Lowpass cutoff</span><input type="text" class="slider-value" value="4000 Hz" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="feedback-cutoff" type="range" min="100" max="20000" step="1" value="4000">
+          </div>
+          <div class="rate-control">
+            <span class="speed-label"><span>Wet mix</span><input type="text" class="slider-value" value="25%" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="feedback-wet" type="range" min="0" max="100" step="1" value="25">
+          </div>
+          <label class="loop"><input class="feedback-pingpong" type="checkbox"> Ping-pong</label>
+        </div>
+      </div>
+      <div class="reverb" role="group">
+        <div class="effect-actions">
+          <label class="loop"><input class="reverb-enabled" type="checkbox"> Reverb</label>
+          <button class="reverb-settings-toggle effect-settings-toggle" type="button" aria-expanded="false">Settings</button>
+        </div>
+        <div class="reverb-controls effect-controls" hidden>
+          <label class="rate-control"><span>Room</span>
+            <select class="reverb-room">
+              <option value="0.6">Short (0.6 s)</option>
+              <option value="1.2">Medium (1.2 s)</option>
+              <option value="2.4" selected>Long (2.4 s)</option>
+            </select>
+          </label>
+          <div class="rate-control">
+            <span class="speed-label"><span>Pre-delay</span><input type="text" class="slider-value" value="12 ms" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="reverb-pre-delay" type="range" min="0" max="150" step="1" value="12">
+          </div>
+          <div class="rate-control">
+            <span class="speed-label"><span>Damping</span><input type="text" class="slider-value" value="0%" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="reverb-damping" type="range" min="0" max="100" step="1" value="0">
+          </div>
+          <div class="rate-control">
+            <span class="speed-label"><span>Max wet</span><input type="text" class="slider-value" value="100%" size="6" inputmode="decimal" enterkeyhint="done" autocomplete="off"></span>
+            <input class="reverb-max-wet" type="range" min="0" max="100" step="1" value="100">
+          </div>
+        </div>
+      </div>
+    </div>
+    </template>
+  </main>
+  <script src="./reverb.js"></script>
+  <script src="./pingpong.js"></script>
+  <script src="./doppler.js"></script>
+  <script src="./stretch.js"></script>
+  <script src="./automata-path.js"></script>
+  <script>
+const mixToggle = document.getElementById('mix-toggle');
+let context, moduleReady, masterGain, morphNodes;
+const mixMode = document.getElementById('mix-mode');
+let gainBus, morphBus, triangleGains;
+const morphPairs = [[0, 1], [1, 2], [2, 0]];
+const inspector = document.getElementById('inspector');
+function makeSettingsBox(index) {
+  const box = document.getElementById('settings-box').content.firstElementChild.cloneNode(true);
+  const title = box.querySelector('h2');
+  title.id = 'settings-title-' + index;
+  box.setAttribute('aria-labelledby', title.id);
+  inspector.append(box);
+  const closeButton = box.querySelector('button');
+  let active;
+  function close(restoreFocus) {
+    if (!active) return;
+    active.controls.hidden = box.hidden = true;
+    active.button.setAttribute('aria-expanded', 'false');
+    if (restoreFocus) active.button.focus({preventScroll: true});
+    active = null;
+  }
+  closeButton.onclick = () => close(true);
+  box.onkeydown = event => { if (event.key === 'Escape') close(true); };
+  return function registerSettings(button, controls, name) {
+    box.append(controls);
+    button.setAttribute('aria-controls', controls.id);
+    button.setAttribute('aria-label', name + ' settings');
+    button.onclick = () => {
+      const closing = active?.button === button;
+      close(false);
+      if (closing) return;
+      title.textContent = name;
+      box.hidden = controls.hidden = false;
+      button.setAttribute('aria-expanded', 'true');
+      active = {button, controls};
+      box.scrollTop = 0;
+      closeButton.focus({preventScroll: true});
+    };
+  };
+}
+const players = Array.from(document.querySelectorAll('.players fieldset'), createPlayer);
+
+function refreshMix() {
+  mixToggle.disabled = !players.some(player => player.ready());
+  mixToggle.textContent = players.some(player => player.active()) ? 'Stop mix' : 'Start mix';
+  syncPerformanceMonitor();
+}
+
+mixToggle.onclick = () => {
+  const stopping = players.some(player => player.active());
+  for (const player of players) {
+    if (stopping && player.active()) player.stop();
+    else if (!stopping && player.ready()) player.start();
+  }
+};
+
+const performancePanel = document.getElementById('performance-monitor');
+const renderGapCount = document.getElementById('render-gap-count');
+const renderGapPeak = document.getElementById('render-gap-peak');
+const outputUnderruns = document.getElementById('output-underruns');
+const performanceStatus = document.getElementById('performance-status');
+let renderMonitor;
+let renderMonitorFailed = false;
+let measuring = false;
+let monitorRevision = 0;
+let underrunCount = 0;
+let previousUnderruns;
+performancePanel.addEventListener('toggle', syncPerformanceMonitor);
+document.getElementById('performance-reset').addEventListener('click', () => {
+  monitorRevision++;
+  underrunCount = 0;
+  previousUnderruns = undefined;
+  renderGapCount.value = renderMonitor ? '0' : '—';
+  renderGapPeak.value = '—';
+  renderMonitor?.port.postMessage({ active: measuring, revision: monitorRevision });
+  updateOutputUnderruns();
+});
+
+function updateOutputUnderruns() {
+  const current = context?.playbackStats?.underrunEvents;
+  if (Number.isFinite(current) && previousUnderruns !== undefined) {
+    underrunCount += Math.max(0, current - previousUnderruns);
+  }
+  previousUnderruns = measuring && Number.isFinite(current) ? current : undefined;
+  if (performancePanel.open) {
+    const display = Number.isFinite(current) ? String(underrunCount) : context ? 'Unavailable' : '—';
+    if (outputUnderruns.value !== display) outputUnderruns.value = display;
+  }
+}
+
+function syncPerformanceMonitor() {
+  const shouldMeasure = performancePanel.open && context?.state === 'running' && players.some(player => player.active());
+  if (shouldMeasure && !renderMonitor && !renderMonitorFailed) {
+    try {
+      // A sink with no output observes the mix without inserting a node in the playback path.
+      renderMonitor = new AudioWorkletNode(context, 'testmixing-render-monitor', {
+        numberOfInputs: 1, numberOfOutputs: 0
+      });
+      masterGain.connect(renderMonitor);
+      renderMonitor.port.onmessage = ({ data }) => {
+        if (data.revision !== monitorRevision) return;
+        const count = String(data.gaps);
+        const peak = data.peak ? Math.round(data.peak) + ' ms' : '—';
+        if (renderGapCount.value !== count) renderGapCount.value = count;
+        if (renderGapPeak.value !== peak) renderGapPeak.value = peak;
+        updateOutputUnderruns();
+      };
+      renderMonitor.addEventListener('processorerror', () => {
+        renderMonitorFailed = true;
+        masterGain.disconnect(renderMonitor);
+        renderMonitor.port.close();
+        renderMonitor = null;
+        syncPerformanceMonitor();
+      });
+    } catch {
+      renderMonitorFailed = true;
+      renderMonitor = null;
+    }
+  }
+  const active = Boolean(shouldMeasure);
+  if (measuring !== active) {
+    measuring = active;
+    renderMonitor?.port.postMessage({ active, revision: monitorRevision });
+  }
+  if (performancePanel.open) {
+    performanceStatus.textContent = renderMonitorFailed ? 'Render timing unavailable.'
+      : measuring ? 'Measuring during playback.' : 'Start playback to measure.';
+  }
+  updateOutputUnderruns();
+}
+
+
+  function bindLowpassControls(player, controls, index) {
+    const group = controls.querySelector('.lowpass');
+    const enabled = group.querySelector('.lowpass-enabled');
+    const button = group.querySelector('.lowpass-settings-toggle');
+    const panel = group.querySelector('.lowpass-controls');
+    const slope = group.querySelector('.lowpass-slope');
+    const min = group.querySelector('.lowpass-min');
+    const max = group.querySelector('.lowpass-max');
+    panel.id = 'lowpass-controls-' + (index + 1);
+    group.setAttribute('aria-label', 'Lowpass ' + player.name);
+    enabled.setAttribute('aria-label', 'Enable Lowpass ' + player.name);
+    button.setAttribute('aria-label', 'Lowpass settings ' + player.name);
+    button.setAttribute('aria-controls', panel.id);
+    slope.setAttribute('aria-label', 'Lowpass slope ' + player.name);
+    min.setAttribute('aria-label', 'Min cutoff ' + player.name);
+    max.setAttribute('aria-label', 'Max cutoff ' + player.name);
+
+    function updateControls() {
+      min.max = max.value;
+      max.min = min.value;
+      for (const control of [min, max]) {
+        const display = control.value + ' Hz';
+        control.parentElement.querySelector('.slider-value').value = display;
+        control.setAttribute('aria-valuetext', display);
+      }
+      player.lowpassSettings = {
+        enabled: enabled.checked, slope: Number(slope.value), minHz: Number(min.value), maxHz: Number(max.value)
+      };
+      if (player.lowpass) updateLowpass(player, gains[index], context.currentTime);
+    }
+
+    for (const [slider, name] of [[min, 'Min cutoff'], [max, 'Max cutoff']]) {
+      const field = slider.parentElement.querySelector('.slider-value');
+      field.setAttribute('aria-label', name + ' value ' + player.name);
+      field.onchange = () => {
+        const match = field.value.trim().match(/^(\d+(?:[.,]\d+)?)\s*(k?hz)?$/i);
+        if (match) slider.value = Number(match[1].replace(',', '.')) * (/^khz$/i.test(match[2]) ? 1000 : 1);
+        updateControls();
+      };
+      field.onkeydown = event => { if (event.key === 'Enter') field.blur(); };
+      slider.ondblclick = () => { slider.value = slider.defaultValue; updateControls(); };
+    }
+    enabled.addEventListener('change', updateControls);
+    slope.addEventListener('change', updateControls);
+    min.addEventListener('input', updateControls);
+    max.addEventListener('input', updateControls);
+    updateControls();
+  }
+
+  function lowpassCutoff({ minHz, maxHz }, weight, sampleRate) {
+    const max = Math.min(maxHz, sampleRate / 2);
+    const min = Math.min(minHz, max);
+    return min * (max / min) ** weight;
+  }
+
+  function connectLowpass(player, input, weight) {
+    const settings = player.lowpassSettings;
+    const dry = context.createGain();
+    const mix = context.createGain();
+    const activeSlope = settings.enabled ? settings.slope : null;
+    dry.gain.value = Number(activeSlope === null);
+    input.connect(dry).connect(mix);
+    const effect = {
+      input, dry, mix, channels: player.buffer.numberOfChannels, paths: new Map(), activeSlope,
+      switchAt: -Infinity, cutoff: lowpassCutoff(settings, weight, context.sampleRate)
+    };
+    player.lowpass = effect;
+    if (activeSlope !== null) makeLowpassPath(effect, activeSlope).gain.gain.value = 1;
+    return mix;
+  }
+
+  function makeLowpassPath(effect, slope) {
+    const nodes = [];
+    const frequencies = [];
+    if (slope === 6) {
+      const channels = effect.channels;
+      const pole = new AudioWorkletNode(context, 'testmixing-lowpass-pole', {
+        channelCount: channels, channelCountMode: 'explicit', outputChannelCount: [channels]
+      });
+      nodes.push(pole);
+      frequencies.push(pole.parameters.get('frequency'));
+    } else {
+      const order = slope / 6;
+      for (let stage = 0; stage < order / 2; stage++) {
+        const filter = context.createBiquadFilter();
+        filter.type = 'lowpass';
+        const q = 1 / (2 * Math.cos(Math.PI * (2 * stage + 1) / (2 * order)));
+        // Distribute pole Q across stages so the cascade shares one cutoff.
+        filter.Q.value = slope === 12 ? -3 : 20 * Math.log10(q);
+        nodes.push(filter);
+        frequencies.push(filter.frequency);
+      }
+    }
+    for (const frequency of frequencies) frequency.value = effect.cutoff;
+    const gain = context.createGain();
+    gain.gain.value = 0;
+    let tail = effect.input;
+    for (const node of nodes) tail = tail.connect(node);
+    tail.connect(gain).connect(effect.mix);
+    const path = { nodes, frequencies, gain, timer: null };
+    effect.paths.set(slope, path);
+    return path;
+  }
+
+  function disconnectLowpassPath(effect, slope, path) {
+    clearTimeout(path.timer);
+    effect.input.disconnect(path.nodes[0]);
+    for (const node of path.nodes) {
+      node.disconnect();
+      node.port?.postMessage('dispose');
+    }
+    path.gain.disconnect();
+    effect.paths.delete(slope);
+  }
+
+  function releaseLowpass(player) {
+    const effect = player.lowpass;
+    if (!effect) return;
+    for (const [slope, path] of effect.paths) disconnectLowpassPath(effect, slope, path);
+    effect.input.disconnect(effect.dry);
+    effect.dry.disconnect();
+    effect.mix.disconnect();
+    player.lowpass = null;
+  }
+
+  function updateLowpass(player, weight, time) {
+    const effect = player.lowpass;
+    const settings = player.lowpassSettings;
+    const cutoff = lowpassCutoff(settings, weight, context.sampleRate);
+    if (cutoff !== effect.cutoff) {
+      for (const path of effect.paths.values()) {
+        for (const frequency of path.frequencies) frequency.setTargetAtTime(cutoff, time, 0.02);
+      }
+      effect.cutoff = cutoff;
+    }
+    const slope = settings.enabled ? settings.slope : null;
+    if (slope === effect.activeSlope) return;
+    if (slope !== null && !effect.paths.has(slope)) makeLowpassPath(effect, slope);
+    if (time >= effect.switchAt) {
+      // Switch at zero level so the dry and phase-shifted signals never overlap.
+      const fade = 0.004;
+      const level = Math.min(1, (time - effect.switchAt) / fade);
+      const gate = effect.mix.gain;
+      gate.cancelScheduledValues(time);
+      gate.setValueAtTime(level, time);
+      effect.switchAt = time + fade;
+      gate.linearRampToValueAtTime(0, effect.switchAt);
+      gate.linearRampToValueAtTime(1, effect.switchAt + fade);
+    }
+    // A second selection during the fade-out replaces the pending route.
+    const switchAt = effect.switchAt;
+    effect.dry.gain.cancelScheduledValues(switchAt);
+    effect.dry.gain.setValueAtTime(Number(slope === null), switchAt);
+    for (const [pathSlope, path] of effect.paths) {
+      clearTimeout(path.timer);
+      path.gain.gain.cancelScheduledValues(switchAt);
+      path.gain.gain.setValueAtTime(Number(pathSlope === slope), switchAt);
+      path.timer = pathSlope === slope ? null
+        : setTimeout(() => disconnectLowpassPath(effect, pathSlope, path), 100);
+    }
+    effect.activeSlope = slope;
+  }
+
+function createPlayerBranch(effectPlayer, weight, level) {
+  const playerGain = context.createGain();
+  const originalGain = context.createGain();
+  const stretchGain = context.createGain();
+  originalGain.gain.value = 1;
+  stretchGain.gain.value = 0;
+  originalGain.connect(playerGain);
+  // Off connects the stretch return but creates no Signalsmith processor.
+  stretchGain.connect(playerGain);
+
+
+  playerGain.gain.value = level;
+  effectPlayer.bus = connectLowpass(effectPlayer, playerGain, weight);
+  const dopplerMix = connectDoppler(effectPlayer, weight);
+  const reverbMix = connectReverb(effectPlayer, dopplerMix, weight);
+  // PingPong inserts its output ahead of both reverb inputs when enabled.
+  const {dry, preDelay} = effectPlayer.reverb;
+  prepareFeedbackDelay(effectPlayer, dopplerMix, [dry, preDelay]);
+  return {input: originalGain, stretchGain, playerGain, output: reverbMix};
+}
+
+function createPlayer(panel, index) {
+  const fileInput = panel.querySelector('input[type=file]');
+  const play = panel.querySelector('button');
+  const loop = panel.querySelector('input[type=checkbox]');
+  const statusLine = panel.querySelector('[role=status]');
+  const effectPlayer = {name: 'Sound ' + (index + 1), get buffer() { return buffer; }};
+  panel.append(document.getElementById('effects-template').content.cloneNode(true));
+  bindDopplerControls(effectPlayer, panel, index);
+  bindFeedbackDelayControls(effectPlayer, panel, index);
+  bindReverbControls(effectPlayer, panel, index);
+  bindLowpassControls(effectPlayer, panel, index);
+  let reader, branch;
+  const gainSlider = panel.querySelector('.player-gain');
+  const gainField = panel.querySelector('.gain-value');
+  const gainLevel = () => 10 ** (Number(gainSlider.value) / 20);
+
+  function updateGain() {
+    const db = Number(gainSlider.value);
+    gainField.value = (db > 0 ? '+' : '') + db + ' dB';
+    gainSlider.setAttribute('aria-valuetext', gainField.value);
+    if (branch) branch.playerGain.gain.setTargetAtTime(gainLevel(), context.currentTime, 0.015);
+  }
+  gainSlider.oninput = updateGain;
+  gainSlider.ondblclick = () => { gainSlider.value = gainSlider.defaultValue; updateGain(); };
+  gainField.onchange = () => {
+    const text = gainField.value.trim().replace(/dB$/i, '').trim().replace(',', '.');
+    if (text && Number.isFinite(Number(text))) gainSlider.value = Number(text);
+    updateGain();
+  };
+  gainField.onkeydown = event => { if (event.key === 'Enter') gainField.blur(); };
+  let loadId = 0, run = 0, playing = false;
+  const pitchEnabled = panel.querySelector('.pitch-enabled');
+  const mode = panel.querySelector('.mode');
+  const speedSlider = panel.querySelector('.rate');
+  const pitchSlider = panel.querySelector('.pitch');
+  let buffer, stretch, pending, transport;
+
+  function speed() {
+    const n = Number(speedSlider.value);
+    return n === 0 ? 0 : Math.sign(n) * 10 ** ((Math.abs(n) - 51) / 50);
+  }
+
+  const playbackRate = () => pitchEnabled.checked ? speed() : 1;
+  const usesSignalsmith = () => pitchEnabled.checked && mode.value === 'signalsmith';
+
+  function applyStretch() {
+    if (!playing || !stretch || !branch) return;
+    const now = context.currentTime;
+    const enabled = usesSignalsmith();
+    if (enabled) {
+      const position = advanceTransport(transport, now, buffer.duration);
+      scheduleSignalsmith(stretch, {...transport, position, time: now}, buffer.duration, Number(pitchSlider.value));
+    } else {
+      stopSignalsmith(stretch, now + 0.06);
+    }
+    branch.input.gain.setTargetAtTime(enabled ? 0 : 1, now, 0.012);
+    branch.stretchGain.gain.setTargetAtTime(enabled ? 1 : 0, now, 0.012);
+  }
+
+  function syncSource() {
+    if (!playing) return;
+    if (stretch || !usesSignalsmith()) {
+      applyStretch();
+      return;
+    }
+    if (pending) return;
+    const id = loadId;
+    statusLine.textContent = 'Preparing Signalsmith…';
+    pending = makeSignalsmithNode(context, buffer, {blockMs: 120, overlap: 4}).then(result => {
+      if (id !== loadId) {
+        result.node.port.close();
+        return;
+      }
+      stretch = result;
+      if (branch) stretch.node.connect(branch.stretchGain);
+      statusLine.textContent = context.sampleRate + ' Hz';
+      applyStretch();
+    }).catch(error => {
+      if (id !== loadId) return;
+      mode.value = 'off';
+      settings();
+      statusLine.textContent = 'Signalsmith could not start: ' + error.message;
+    }).finally(() => { if (id === loadId) pending = null; });
+  }
+
+  const pitchField = panel.querySelector('.pitch-value');
+  function settings() {
+    const rate = playbackRate();
+    pitchSlider.disabled = pitchField.disabled = mode.value === 'off';
+    if (playing && transport) {
+      const time = context.currentTime;
+      let position = advanceTransport(transport, time, buffer.duration);
+      if (transport.fresh && rate < 0) position = buffer.duration;
+      transport = {time, position, rate, loop: loop.checked, fresh: transport.fresh && rate === 0};
+    }
+    reader?.port.postMessage({type: 'settings', rate, preserve: false, loop: loop.checked});
+    syncSource();
+  }
+  pitchEnabled.onchange = mode.onchange = loop.onchange = settings;
+  function bindFactor(slider, field, getFactor, toPosition) {
+    function update() {
+      const value = getFactor();
+      field.value = (value === 1 ? '1.0' : Number(value.toFixed(4))) + '×';
+      slider.setAttribute('aria-valuetext', field.value);
+      settings();
+    }
+    slider.oninput = update;
+    slider.ondblclick = () => { slider.value = slider.defaultValue; update(); };
+    field.onchange = () => {
+      const text = field.value.trim().replace(/[×x]$/i, '').trim();
+      const position = toPosition(Number(text.replace(',', '.')));
+      if (text && Number.isFinite(position)) slider.value = position;
+      update();
+    };
+    field.onkeydown = event => { if (event.key === 'Enter') field.blur(); };
+  }
+  bindFactor(speedSlider, panel.querySelector('.speed-value'), speed, factor =>
+    factor === 0 ? 0 : Math.sign(factor) * Math.max(1, 51 + 50 * Math.log10(Math.abs(factor))));
+  bindFactor(pitchSlider, panel.querySelector('.pitch-value'), () => 2 ** (Number(pitchSlider.value) / 12),
+    factor => 12 * Math.log2(factor));
+
+
+  const registerSettings = makeSettingsBox(index);
+  const pitchControls = panel.querySelector('.pitch-controls');
+  pitchControls.id = 'pitch-controls-' + (index + 1);
+  registerSettings(panel.querySelector('.pitch-settings'), pitchControls, effectPlayer.name + ' · Pitch/Stretch');
+  for (const group of panel.querySelectorAll('.player-effects > div')) {
+    const controls = group.querySelector('.effect-controls');
+    const preset = group.querySelector('.doppler-preset');
+    if (preset) controls.prepend(preset);
+    registerSettings(group.querySelector('.effect-settings-toggle'), controls,
+      effectPlayer.name + ' · ' + group.querySelector('label').textContent.trim());
+  }
+
+  function disconnectBranch() {
+    releaseFeedbackDelay(effectPlayer);
+    releaseReverb(effectPlayer);
+    releaseLowpass(effectPlayer);
+    releaseDoppler(effectPlayer);
+    effectPlayer.bus = null;
+    if (!branch) return;
+    if (stretch) {
+      stopSignalsmith(stretch, context.currentTime);
+      stretch.node.disconnect();
+    }
+    transport = null;
+    reader.disconnect();
+    branch.output.disconnect();
+    branch = null;
+  }
+
+  function release() {
+    disconnectBranch();
+    stretch?.node.port.close();
+    stretch = pending = buffer = null;
+    if (reader) {
+      reader.port.postMessage({type: 'stop'});
+      reader.port.close();
+      reader = null;
+    }
+    playing = false;
+    refreshMix();
+    play.textContent = 'Play';
+    play.disabled = true;
+  }
+
+  fileInput.onchange = async () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const id = ++loadId;
+    release();
+    statusLine.textContent = 'Loading…';
+    try {
+      if (!context) {
+        context = new AudioContext();
+        context.addEventListener('statechange', syncPerformanceMonitor);
+        masterGain = context.createGain();
+        masterGain.connect(context.destination);
+        const spectral = mixMode.value === 'morph';
+        gainBus = context.createGain();
+        morphBus = context.createGain();
+        gainBus.gain.value = spectral ? 0 : 1;
+        morphBus.gain.value = spectral ? 1 : 0;
+        gainBus.connect(masterGain);
+        morphBus.connect(masterGain);
+        triangleGains = gains.map(weight => {
+          const gain = context.createGain();
+          gain.gain.value = weight;
+          gain.connect(gainBus);
+          return gain;
+        });
+      }
+      if (navigator.audioSession) {
+        try { navigator.audioSession.type = 'playback'; } catch {}
+      }
+      if (!moduleReady) {
+        moduleReady = Promise.all([
+          context.audioWorklet.addModule('./file-player.js'),
+          context.audioWorklet.addModule('./lowpass-pole.js'),
+          context.audioWorklet.addModule('./spectral-morph.js'),
+          context.audioWorklet.addModule('./render-monitor.js')
+        ])
+          .catch(error => { moduleReady = null; throw error; });
+      }
+      const [decoded] = await Promise.all([
+        file.arrayBuffer().then(data => context.decodeAudioData(data)), moduleReady
+      ]);
+      if (id !== loadId) return;
+      buffer = decoded;
+      if (!morphNodes) {
+        // Pair order and ports match TestMixing: 1–2, 2–3, 3–1.
+        morphNodes = Array.from({length: 3}, () => new AudioWorkletNode(context, 'testmixing-spectral-morph', {
+          numberOfInputs: 2, numberOfOutputs: 1, outputChannelCount: [2],
+          channelCount: 2, channelCountMode: 'explicit', parameterData: {enabled: Number(mixMode.value === 'morph'), level: 0}
+        }));
+        for (const node of morphNodes) node.connect(morphBus);
+        updateMixRouting();
+      }
+      reader = new AudioWorkletNode(context, 'testmixing-file-player', {
+        numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [buffer.numberOfChannels]
+      });
+      const channels = Array.from({length: buffer.numberOfChannels}, (_, i) => buffer.getChannelData(i).slice());
+      reader.port.postMessage({type: 'buffer', channels}, channels.map(channel => channel.buffer));
+      settings();
+      reader.port.onmessage = ({data}) => {
+        if (id === loadId && data.type === 'ended' && data.run === run) {
+          disconnectBranch();
+          playing = false;
+          refreshMix();
+          play.textContent = 'Play';
+        }
+      };
+      reader.onprocessorerror = () => {
+        if (id !== loadId) return;
+        release();
+        statusLine.textContent = 'The file reader stopped unexpectedly.';
+      };
+      statusLine.textContent = context.sampleRate + ' Hz';
+      play.disabled = false;
+      refreshMix();
+    } catch (error) {
+      if (id !== loadId) return;
+      release();
+      statusLine.textContent = 'Could not load the file reader or audio file. ' + error.message;
+    }
+  };
+
+  function stopPlayback() {
+    ++run;
+    playing = false;
+    reader.port.postMessage({type: 'stop'});
+    disconnectBranch();
+    refreshMix();
+    play.textContent = 'Play';
+  }
+
+  function startPlayback() {
+    if (!reader || playing) return;
+    const id = loadId;
+    try {
+      branch = createPlayerBranch(effectPlayer, gains[index], gainLevel());
+      branch.output.connect(triangleGains[index]);
+      branch.output.connect(morphNodes[index], 0, 0);
+      branch.output.connect(morphNodes[(index + 2) % 3], 0, 1);
+      reader.connect(branch.input);
+      stretch?.node.connect(branch.stretchGain);
+    } catch (error) {
+      disconnectBranch();
+      statusLine.textContent = 'Could not connect player. ' + error.message;
+      return;
+    }
+    const resume = context.resume();
+    playing = true;
+    const startedRun = ++run;
+    const rate = playbackRate();
+    transport = {time: context.currentTime, position: rate < 0 ? buffer.duration : 0,
+      rate, loop: loop.checked, fresh: rate === 0};
+    reader.port.postMessage({type: 'start', run: startedRun});
+
+    function reportAudioFailure() {
+      if (id !== loadId || !playing || run !== startedRun) return;
+      stopPlayback();
+      statusLine.textContent = 'Audio could not start. Press Play again to retry.';
+    }
+    const timer = setTimeout(() => {
+      if (context.state !== 'running') reportAudioFailure();
+    }, 1800);
+    resume.catch(reportAudioFailure).finally(() => clearTimeout(timer));
+    refreshMix();
+    statusLine.textContent = context.sampleRate + ' Hz';
+    play.textContent = 'Stop';
+    syncSource();
+  }
+  play.onclick = () => playing ? stopPlayback() : startPlayback();
+  function moveEffects(weight, time) {
+    if (effectPlayer.reverb) updateReverb(effectPlayer, weight, time);
+    if (effectPlayer.doppler) updateDoppler(effectPlayer, weight, time);
+    if (effectPlayer.lowpass) updateLowpass(effectPlayer, weight, time);
+  }
+  return {moveEffects, ready: () => Boolean(reader), active: () => playing, start: startPlayback, stop: stopPlayback};
+}
+  const centre = { x: 400, y: 422 };
+  const vertices = [{ x: 400, y: 110 }, { x: 130, y: 578 }, { x: 670, y: 578 }];
+  const pad = document.getElementById('mix-pad');
+  const dot = document.getElementById('mix-dot');
+  let mixPoint = vertices[0];
+  let gains = [1, 0, 0];
+  function constrain(point) {
+    if (window.automataPath.weights(point).every(weight => weight >= 0)) return point;
+    let closest = centre;
+    let minDistance = Infinity;
+    vertices.forEach((a, index) => {
+      const b = vertices[(index + 1) % vertices.length];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const projection = ((point.x - a.x) * dx + (point.y - a.y) * dy) / (dx * dx + dy * dy);
+      const t = Math.max(0, Math.min(1, projection));
+      const candidate = { x: a.x + t * dx, y: a.y + t * dy };
+      const distance = Math.hypot(candidate.x - point.x, candidate.y - point.y);
+      if (distance < minDistance) {
+        closest = candidate;
+        minDistance = distance;
+      }
+    });
+    return closest;
+  }
+
+  function setMix(point) {
+    mixPoint = constrain(point);
+    dot.setAttribute('cx', mixPoint.x);
+    dot.setAttribute('cy', mixPoint.y);
+    gains = window.automataPath.weights(mixPoint).map(value => Math.max(0, Math.min(value, 1)));
+    updateMixRouting();
+  }
+
+  function getPairBalances(weights) {
+    // Products isolate each edge. At a corner, use its outgoing pair's dry input.
+    const products = morphPairs.map(([first, second]) => weights[first] * weights[second]);
+    const total = products.reduce((sum, product) => sum + product, 0);
+    const corner = weights.indexOf(Math.max(...weights));
+    return morphPairs.map(([first, second], index) => {
+      if (total < 1e-9) return { blend: 0, level: Number(index === corner) };
+      const pairWeight = weights[first] + weights[second];
+      return {
+        blend: pairWeight ? weights[second] / pairWeight : 0,
+        level: products[index] / total
+      };
+    });
+  }
+
+  function updateMixRouting() {
+    if (!context) return;
+    const time = context.currentTime;
+    players.forEach((player, index) => player.moveEffects(gains[index], time));
+    triangleGains.forEach((node, index) => node.gain.setTargetAtTime(gains[index], time, 0.015));
+    if (!morphNodes || mixMode.value !== 'morph') return;
+    const balances = getPairBalances(gains);
+    morphNodes.forEach((node, index) => {
+      node.parameters.get('blend').setTargetAtTime(balances[index].blend, time, 0.025);
+      node.parameters.get('level').setTargetAtTime(balances[index].level, time, 0.025);
+    });
+  }
+
+  mixMode.addEventListener('change', () => {
+    const spectral = mixMode.value === 'morph';
+    document.getElementById('gain-help').hidden = spectral;
+    document.getElementById('morph-help').hidden = !spectral;
+    if (!context) return;
+    const now = context.currentTime;
+    const fadeSeconds = 0.015;
+    // Give the newly enabled morph one analysis window before fading it in.
+    const fadeStart = now + (spectral ? 1024 / context.sampleRate : 0);
+    for (const [bus, target] of [[gainBus, Number(!spectral)], [morphBus, Number(spectral)]]) {
+      bus.gain.cancelScheduledValues(now);
+      bus.gain.setTargetAtTime(target, fadeStart, fadeSeconds);
+    }
+    for (const node of morphNodes || []) {
+      const enabled = node.parameters.get('enabled');
+      enabled.cancelScheduledValues(now);
+      enabled.setValueAtTime(Number(spectral), spectral ? now : now + 8 * fadeSeconds);
+    }
+    updateMixRouting();
+  });
+
+  let dragPointer = null;
+  function moveFromPointer(event) {
+    const matrix = pad.getScreenCTM();
+    if (matrix) setMix(new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse()));
+  }
+  pad.addEventListener('pointerdown', event => {
+    if (dragPointer !== null || event.button !== 0) return;
+    stopPath();
+    dragPointer = event.pointerId;
+    pad.setPointerCapture(dragPointer);
+    pad.focus({ preventScroll: true });
+    moveFromPointer(event);
+  });
+  pad.addEventListener('pointermove', event => {
+    if (event.pointerId === dragPointer) moveFromPointer(event);
+  });
+  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    pad.addEventListener(event, pointer => {
+      if (pointer.pointerId === dragPointer) dragPointer = null;
+    });
+  }
+  pad.addEventListener('keydown', event => {
+    const step = event.shiftKey ? 20 : 5;
+    const offset = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key];
+    if (!offset && event.key !== 'Home') return;
+    event.preventDefault();
+    stopPath();
+    setMix(offset ? { x: mixPoint.x + offset[0], y: mixPoint.y + offset[1] } : centre);
+  });
+  document.getElementById('centre-mix').addEventListener('click', () => {
+    stopPath();
+    setMix(centre);
+  });
+
+  const paths = window.automataPaths;
+  const selector = document.getElementById('path-select');
+  const trace = document.getElementById('automata-trace');
+  const pathButton = document.getElementById('path-toggle');
+  const speed = document.getElementById('path-speed');
+  const duration = document.getElementById('path-duration');
+  let path = paths[selector.value];
+  let direction = 'forward';
+  let phase = 0;
+  let lastTime = null;
+  let frame = null;
+
+  function fraction() {
+    const cycle = phase % 2;
+    if (direction === 'palindrome') return cycle <= 1 ? cycle : 2 - cycle;
+    return direction === 'backward' ? 1 - phase % 1 : phase % 1;
+  }
+
+  function stopPath() {
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+    lastTime = null;
+    pathButton.textContent = 'Start path';
+    pathButton.setAttribute('aria-pressed', 'false');
+  }
+
+  function tick(now) {
+    if (lastTime !== null) phase += (now - lastTime) / (Number(speed.value) * 1000);
+    lastTime = now;
+    setMix(path.pointAt(fraction()));
+    frame = requestAnimationFrame(tick);
+  }
+
+  pathButton.addEventListener('click', () => {
+    if (frame !== null) {
+      stopPath();
+      return;
+    }
+    phase = 0;
+    lastTime = null;
+    setMix(path.pointAt(fraction()));
+    pathButton.textContent = 'Stop path';
+    pathButton.setAttribute('aria-pressed', 'true');
+    frame = requestAnimationFrame(tick);
+  });
+
+  function drawPath() {
+    const points = path.points.map((point, index) =>
+      (index ? 'L' : 'M') + point.x.toFixed(2) + ' ' + point.y.toFixed(2)
+    );
+    trace.setAttribute('d', points.join(' ') + (path.closed ? 'Z' : ''));
+  }
+
+  function changePath(movePoint) {
+    path = paths[selector.value];
+    phase = 0;
+    lastTime = null;
+    drawPath();
+    if (movePoint) setMix(path.pointAt(fraction()));
+  }
+  selector.addEventListener('change', () => {
+    changePath(true);
+  });
+  for (const option of document.querySelectorAll('input[name="path-direction"]')) {
+    option.addEventListener('change', () => {
+      if (!option.checked) return;
+      const current = fraction();
+      const movingBackward = direction === 'backward' || (direction === 'palindrome' && phase % 2 >= 1);
+      direction = option.value;
+      phase = direction === 'backward' ? 1 - current
+        : direction === 'palindrome' && movingBackward ? 2 - current : current;
+      lastTime = null;
+    });
+  }
+  speed.addEventListener('input', () => { duration.value = speed.value + ' s'; });
+  document.addEventListener('visibilitychange', () => { lastTime = null; });
+  drawPath();
+  setMix(centre);
+  </script>
+</body>
+</html>
